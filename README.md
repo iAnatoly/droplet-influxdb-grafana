@@ -154,6 +154,11 @@ sudo chmod 0640 /etc/grafana/provisioning/datasources/droplet.yaml
 sudo install -d -m 0750 -o root -g grafana /var/lib/grafana/dashboards
 sudo install -m 0640 -o root -g grafana grafana/dashboards/droplet-water-influxql.json \
   /var/lib/grafana/dashboards/droplet-water.json
+
+# Optional: provision Unified Alerting rules (high/slow leak, continuous flow, signal quality, offline/stale)
+sudo install -m 0640 -o root -g grafana grafana/provisioning/alerting/droplet-alerts.yaml.example \
+  /etc/grafana/provisioning/alerting/droplet.yaml
+
 sudo systemctl restart grafana-server
 ```
 

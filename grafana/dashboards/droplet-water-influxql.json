@@ -276,22 +276,38 @@
     },
     {
       "datasource": { "type": "influxdb", "uid": "${datasource}" },
-      "description": "Live water flow rate with US GPM on the left axis and Metric L/min on the right axis.",
+      "description": "Live water flow rate in Metric L/min and US GPM on a single shared numeric Y-axis (L/min is 3.785× GPM).",
       "fieldConfig": {
         "defaults": {
           "custom": {
+            "axisLabel": "Flow Rate (L/min & GPM)",
             "axisPlacement": "left",
             "drawStyle": "line",
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "lineInterpolation": "stepAfter",
             "lineWidth": 2,
             "showPoints": "never"
           },
           "decimals": 2,
           "min": 0,
-          "unit": " GPM"
+          "unit": "none"
         },
         "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Flow (L/min)" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Peak Flow (L/min)" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "light-green", "mode": "fixed" } },
+              { "id": "custom.fillOpacity", "value": 0 },
+              { "id": "custom.lineStyle", "value": { "dash": [6, 4], "fill": "dash" } },
+              { "id": "custom.lineWidth", "value": 1 }
+            ]
+          },
           {
             "matcher": { "id": "byName", "options": "Flow (GPM)" },
             "properties": [
@@ -306,16 +322,6 @@
               { "id": "custom.lineStyle", "value": { "dash": [6, 4], "fill": "dash" } },
               { "id": "custom.lineWidth", "value": 1 }
             ]
-          },
-          {
-            "matcher": { "id": "byName", "options": "Flow (L/min)" },
-            "properties": [
-              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } },
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "custom.fillOpacity", "value": 0 },
-              { "id": "custom.lineWidth", "value": 1 },
-              { "id": "unit", "value": " L/min" }
-            ]
           }
         ]
       },
@@ -327,11 +333,27 @@
       },
       "targets": [
         {
+          "alias": "Flow (L/min)",
+          "datasource": { "type": "influxdb", "uid": "${datasource}" },
+          "query": "SELECT mean(\"flow_lpm\") FROM \"droplet_water\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "rawQuery": true,
+          "refId": "A",
+          "resultFormat": "time_series"
+        },
+        {
+          "alias": "Peak Flow (L/min)",
+          "datasource": { "type": "influxdb", "uid": "${datasource}" },
+          "query": "SELECT max(\"flow_max_lpm\") FROM \"droplet_water\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "rawQuery": true,
+          "refId": "B",
+          "resultFormat": "time_series"
+        },
+        {
           "alias": "Flow (GPM)",
           "datasource": { "type": "influxdb", "uid": "${datasource}" },
           "query": "SELECT mean(\"flow_gpm\") FROM \"droplet_water\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "rawQuery": true,
-          "refId": "A",
+          "refId": "C",
           "resultFormat": "time_series"
         },
         {
@@ -339,19 +361,11 @@
           "datasource": { "type": "influxdb", "uid": "${datasource}" },
           "query": "SELECT max(\"flow_max_gpm\") FROM \"droplet_water\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
           "rawQuery": true,
-          "refId": "B",
-          "resultFormat": "time_series"
-        },
-        {
-          "alias": "Flow (L/min)",
-          "datasource": { "type": "influxdb", "uid": "${datasource}" },
-          "query": "SELECT mean(\"flow_lpm\") FROM \"droplet_water\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
-          "rawQuery": true,
-          "refId": "C",
+          "refId": "D",
           "resultFormat": "time_series"
         }
       ],
-      "title": "Water Flow Rate (GPM & L/min)",
+      "title": "Water Flow Rate (L/min & GPM)",
       "type": "timeseries"
     },
     {

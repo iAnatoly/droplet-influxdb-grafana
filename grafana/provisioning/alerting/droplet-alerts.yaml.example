@@ -1,0 +1,392 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Hydrific Droplet
+    folder: General Alerting
+    interval: 1m
+    rules:
+      - uid: droplet_high_leak
+        title: Droplet High Flow Leak Alert
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT max("high_leak") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 5
+        noDataState: OK
+        execErrState: Alerting
+        for: 0s
+        annotations:
+          summary: High-flow water leak detected by Hydrific Droplet
+          description: Hydrific Droplet raised high_leak=1. Check plumbing fixtures, irrigation valves, or main water shutoff immediately.
+        labels:
+          service: droplet
+          severity: critical
+
+      - uid: droplet_low_leak
+        title: Droplet Unusual / Slow Leak Alert
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT max("low_leak") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 5
+        noDataState: OK
+        execErrState: Alerting
+        for: 1m
+        annotations:
+          summary: Unusual or slow continuous water leak detected by Hydrific Droplet
+          description: Hydrific Droplet raised low_leak=1. Check for a running toilet flapper, dripping faucet, irrigation valve, or slow pipe leak.
+        labels:
+          service: droplet
+          severity: warning
+
+      - uid: droplet_continuous_flow
+        title: Droplet Continuous Water Flow (>30m)
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT min("flow_lpm") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.1
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 7
+        noDataState: OK
+        execErrState: Alerting
+        for: 30m
+        annotations:
+          summary: Uninterrupted water flow above 0.1 L/min for over 30 minutes
+          description: Local flow-rate fallback leak alert (works even if Hydrific cloud is unreachable). Check hoses, irrigation, toilets, or appliances.
+        labels:
+          service: droplet
+          severity: warning
+
+      - uid: droplet_signal_quality
+        title: Droplet Ultrasonic Signal Degraded
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT last("signal_quality_code") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 6
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          summary: Droplet ultrasonic clamp signal is below Strong (< 3)
+          description: Signal quality code dropped below 3 (0=No Signal, 1=Initializing, 2=Weak, 3=Strong) for 15+ minutes. Check Droplet clamp seating and pipe contact.
+        labels:
+          service: droplet
+          severity: warning
+
+      - uid: droplet_device_offline
+        title: Droplet Sensor Offline
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT max("available") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 12
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: Collector cannot reach Hydrific Droplet over local WebSocket
+          description: droplet-collector is emitting offline heartbeats (available=0). Check Droplet power, Wi-Fi connectivity, static IP, or Home Assistant pairing code.
+        labels:
+          service: droplet
+          severity: critical
+
+      - uid: droplet_pipeline_stale
+        title: Droplet Telemetry Pipeline Stale
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT count("available") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 12
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: No Droplet water telemetry received in the last 10 minutes
+          description: Check droplet-collector.service on the collector host, edge InfluxDB replication, or cloud Nginx /write IP allowlist.
+        labels:
+          service: droplet
+          severity: critical
+
+      - uid: droplet_cloud_disconnected
+        title: Droplet Hydrific Cloud Disconnected
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 900
+              to: 0
+            datasourceUid: droplet-influxdb
+            model:
+              datasource:
+                type: influxdb
+                uid: droplet-influxdb
+              query: SELECT max("server_connected") FROM "droplet_water" WHERE $timeFilter
+              rawQuery: true
+              refId: A
+              resultFormat: time_series
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: "-100"
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - A
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: "-100"
+              expression: A
+              refId: B
+              type: classic_conditions
+        dashboardUid: hydrific-droplet-water
+        panelId: 12
+        noDataState: OK
+        execErrState: Alerting
+        for: 30m
+        annotations:
+          summary: Droplet disconnected from Hydrific cloud for 30+ minutes
+          description: Local flow/volume telemetry continues working offline, but Droplet built-in high/low leak flags require Hydrific cloud connectivity.
+        labels:
+          service: droplet
+          severity: warning

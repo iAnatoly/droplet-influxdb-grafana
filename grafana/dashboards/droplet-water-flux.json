@@ -258,22 +258,38 @@
     },
     {
       "datasource": { "type": "influxdb", "uid": "${datasource}" },
-      "description": "Live water flow rate with US GPM on the left axis and Metric L/min on the right axis.",
+      "description": "Live water flow rate in Metric L/min and US GPM on a single shared numeric Y-axis (L/min is 3.785× GPM).",
       "fieldConfig": {
         "defaults": {
           "custom": {
+            "axisLabel": "Flow Rate (L/min & GPM)",
             "axisPlacement": "left",
             "drawStyle": "line",
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "lineInterpolation": "stepAfter",
             "lineWidth": 2,
             "showPoints": "never"
           },
           "decimals": 2,
           "min": 0,
-          "unit": " GPM"
+          "unit": "none"
         },
         "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Flow (L/min)" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Peak Flow (L/min)" },
+            "properties": [
+              { "id": "color", "value": { "fixedColor": "light-green", "mode": "fixed" } },
+              { "id": "custom.fillOpacity", "value": 0 },
+              { "id": "custom.lineStyle", "value": { "dash": [6, 4], "fill": "dash" } },
+              { "id": "custom.lineWidth", "value": 1 }
+            ]
+          },
           {
             "matcher": { "id": "byName", "options": "Flow (GPM)" },
             "properties": [
@@ -288,16 +304,6 @@
               { "id": "custom.lineStyle", "value": { "dash": [6, 4], "fill": "dash" } },
               { "id": "custom.lineWidth", "value": 1 }
             ]
-          },
-          {
-            "matcher": { "id": "byName", "options": "Flow (L/min)" },
-            "properties": [
-              { "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } },
-              { "id": "custom.axisPlacement", "value": "right" },
-              { "id": "custom.fillOpacity", "value": 0 },
-              { "id": "custom.lineWidth", "value": 1 },
-              { "id": "unit", "value": " L/min" }
-            ]
           }
         ]
       },
@@ -310,16 +316,16 @@
       "targets": [
         {
           "datasource": { "type": "influxdb", "uid": "${datasource}" },
-          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"droplet_water\" and (r._field == \"flow_gpm\" or r._field == \"flow_lpm\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({ r with _field: if r._field == \"flow_gpm\" then \"Flow (GPM)\" else \"Flow (L/min)\" }))\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> group(columns: [\"_field\"])",
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"droplet_water\" and (r._field == \"flow_lpm\" or r._field == \"flow_gpm\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({ r with _field: if r._field == \"flow_lpm\" then \"Flow (L/min)\" else \"Flow (GPM)\" }))\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> group(columns: [\"_field\"])",
           "refId": "A"
         },
         {
           "datasource": { "type": "influxdb", "uid": "${datasource}" },
-          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"droplet_water\" and r._field == \"flow_max_gpm\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> map(fn: (r) => ({ r with _field: \"Peak Flow (GPM)\" }))\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> group(columns: [\"_field\"])",
+          "query": "from(bucket: \"${bucket}\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"droplet_water\" and (r._field == \"flow_max_lpm\" or r._field == \"flow_max_gpm\"))\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> map(fn: (r) => ({ r with _field: if r._field == \"flow_max_lpm\" then \"Peak Flow (L/min)\" else \"Peak Flow (GPM)\" }))\n  |> keep(columns: [\"_time\", \"_value\", \"_field\"])\n  |> group(columns: [\"_field\"])",
           "refId": "B"
         }
       ],
-      "title": "Water Flow Rate (GPM & L/min)",
+      "title": "Water Flow Rate (L/min & GPM)",
       "type": "timeseries"
     },
     {
