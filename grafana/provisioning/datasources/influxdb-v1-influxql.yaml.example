@@ -1,0 +1,20 @@
+# Example Grafana datasource provisioning for InfluxDB v1.x (InfluxQL)
+# Copy to /etc/grafana/provisioning/datasources/droplet.yaml (chmod 0640, root:grafana)
+# Works on both a cloud host (user: droplet_grafana) and an edge host (user: droplet_read).
+
+apiVersion: 1
+
+datasources:
+  - name: droplet
+    uid: droplet-influxdb
+    type: influxdb
+    access: proxy
+    url: http://127.0.0.1:8086
+    database: droplet
+    user: droplet_grafana
+    isDefault: false
+    editable: true
+    jsonData:
+      httpMode: GET
+    secureJsonData:
+      password: REPLACE_WITH_DROPLET_GRAFANA_PASSWORD

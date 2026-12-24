@@ -1,0 +1,31 @@
+[Unit]
+Description=Hydrific Droplet Smart Water Sensor to InfluxDB Collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=droplet
+Group=droplet
+StateDirectory=droplet-collector
+StateDirectoryMode=0750
+Environment=STATE_PATH=/var/lib/droplet-collector/state.json
+EnvironmentFile=/etc/droplet-collector/env
+ExecStart=/opt/droplet-collector/venv/bin/python -u /opt/droplet-collector/droplet_collector.py
+Restart=always
+RestartSec=10
+
+# Systemd sandboxing
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/droplet-collector
+
+[Install]
+WantedBy=multi-user.target
